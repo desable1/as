@@ -1,71 +1,694 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-   <meta charset="utf-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1">
-   <title>Туристична агенція</title>
-   <link rel="stylesheet" type="text/css" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Celestiall — Bio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #050505;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+      perspective: 1100px;
+    }
+
+    .bg-video-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.68) contrast(1.06);
+      transform: scale(1.03);
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at center, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.58) 100%),
+        linear-gradient(to bottom, rgba(5, 5, 5, 0.25), rgba(5, 5, 5, 0.45));
+      pointer-events: none;
+    }
+
+    .volume-control {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(16, 16, 20, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(10px) saturate(125%);
+      -webkit-backdrop-filter: blur(10px) saturate(125%);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+    }
+
+    .volume-control:hover {
+      background: rgba(20, 20, 24, 0.48);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .mute-btn {
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.92;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .mute-btn:hover {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    .mute-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 86px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(255, 255, 255, 0.92) var(--vol, 35%),
+        rgba(255, 255, 255, 0.22) var(--vol, 35%),
+        rgba(255, 255, 255, 0.22) 100%
+      );
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .volume-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+    }
+
+    .volume-value {
+      min-width: 30px;
+      text-align: right;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: #dcdce6;
+      user-select: none;
+    }
+
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.975);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes borderGlow {
+      0%, 100% {
+        border-color: rgba(255, 255, 255, 0.36);
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.38),
+          0 0 22px rgba(255, 255, 255, 0.13),
+          inset 0 0 16px rgba(255, 255, 255, 0.04);
+      }
+      50% {
+        border-color: rgba(255, 255, 255, 0.72);
+        box-shadow:
+          0 12px 42px rgba(0, 0, 0, 0.52),
+          0 0 36px rgba(255, 255, 255, 0.25),
+          inset 0 0 22px rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    @keyframes sheenSweep {
+      0% {
+        background-position: 220% 0;
+      }
+      55%, 100% {
+        background-position: -120% 0;
+      }
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      background: rgba(16, 16, 20, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.44);
+      border-radius: 26px;
+      padding: 24px;
+      backdrop-filter: blur(10px) saturate(125%);
+      -webkit-backdrop-filter: blur(10px) saturate(125%);
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out, border-color 0.25s ease, background 0.25s ease;
+      animation: cardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both, borderGlow 4.5s ease-in-out infinite;
+    }
+
+    .card:hover {
+      background: rgba(18, 18, 22, 0.32);
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      background: linear-gradient(
+        115deg,
+        transparent 22%,
+        rgba(255, 255, 255, 0.05) 44%,
+        rgba(255, 255, 255, 0.16) 50%,
+        rgba(255, 255, 255, 0.05) 56%,
+        transparent 78%
+      );
+      background-size: 240% 100%;
+      pointer-events: none;
+      animation: sheenSweep 6.5s ease-in-out infinite;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(28, 28, 31, 0.55);
+      flex-shrink: 0;
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .card:hover .avatar {
+      transform: scale(1.05);
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .name-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .username {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+    }
+
+    .badges {
+      font-size: 15px;
+      opacity: 0.95;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+    }
+
+    .bio {
+      margin-top: 4px;
+      font-size: 14px;
+      color: #e2e2ea;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .subcards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .subcard {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #ffffff;
+      backdrop-filter: blur(6px);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .subcard:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .subcard-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(35, 35, 41, 0.55);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .subcard-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .subcard-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    .subcard-sub {
+      font-size: 12px;
+      color: #c8c8d4;
+      margin-top: 2px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    .links {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .links a,
+    .links button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #ececf4;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.2s ease, color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .links a:hover,
+    .links button:hover {
+      transform: translateY(-2px);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .links svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .toast {
+      min-height: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: #a5f3fc;
+      margin-bottom: 8px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    .footer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #c4c4d0;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .scroll-hint {
+      position: fixed;
+      bottom: 18px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+      text-align: center;
+      z-index: 1;
+      animation: hintFloat 2.4s ease-in-out infinite;
+    }
+
+    @keyframes hintFloat {
+      0%, 100% {
+        transform: translateY(0px);
+        opacity: 0.65;
+      }
+      50% {
+        transform: translateY(4px);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .subcards {
+        grid-template-columns: 1fr;
+      }
+      .volume-slider {
+        width: 68px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card,
+      .card::after,
+      .scroll-hint {
+        animation: none;
+      }
+      .card,
+      .subcard,
+      .links a,
+      .links button,
+      .avatar,
+      .volume-control,
+      .mute-btn {
+        transition: none;
+      }
+    }
+  </style>
 </head>
 <body>
-<header>
-   <h1>ВІДВІДАЙ</h1>
-   <h3>ТВІЙ НАЙКРАЩИЙ ТУРОПЕРАТОР В УКРАЇНІ</h3>
-   <h3>ГОЛОВНА СТОРІНКА</h3>
-</header>
-<hr>
-<main>
-   <p align="right">
-      Туризм наповнює щастям, <br>
-того, хто в нього закоханий,<br>
-того, хто захоплено, пристрасно<br>
-стихією не покорений! 
-   </p>
-   <section>
-       <nav>
-         <ul>
-        
-         <li><a href="index.html"> ГОЛОВНА СТОРІНКА </a></li>
-         <li><a href="populiarni_tury.html">ПОПУЛЯРНІ ТУРИ</a></li> 
-          <li><a href="novi_tury.html ">НОВІ ТУРИ</a></li> 
-          <li><a href="zymovi_tury.html">ЗИМОВІ ТУРИ</a></li> 
-          <li><a href="#contact">КОНТАКТИ</a></li>
+  <div class="volume-control" title="Громкость фонового видео">
+    <button id="muteBtn" class="mute-btn" type="button" aria-label="Включить или выключить звук">
+      <svg id="volIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <input
+      id="volumeSlider"
+      class="volume-slider"
+      type="range"
+      min="0"
+      max="100"
+      value="35"
+      aria-label="Громкость видео"
+    />
+    <span id="volumeValue" class="volume-value">0%</span>
+  </div>
 
-          </ul>
-         
-       </nav>
-       <article>
-         <div>
-            <img src='img/img_1.png'>
-            <h3> ПОПУЛЯРНІ ТУРИ </h3>
-         </div>
-         <div>
-            <img src='img/img_2.png'>
-            <h3> НОВІ ТУРИ </h3>
-         </div>
-         <div>
-            <img src='img/img_3.png'>
-            <h3> ЗИМОВІ ТУРИ </h3>
-         </div>
-        
-       </article>
-   <section>
-<main>
-   <hr>
-<footer>
-   <a href="https://www.facebook.com/?locate=uk_UA" >
-   <img src="img/fb.png">
-</a>
+  <div class="bg-video-wrap" aria-hidden="true">
+    <video id="bgEditVideo" class="bg-video" autoplay loop muted playsinline>
+      <source src="edit.mp4" type="video/mp4" />
+    </video>
+  </div>
+  <div class="bg-vignette" aria-hidden="true"></div>
 
-   <a href="https://www.instagram.com/">
-   <img src="img/insta.png">
-</a>
+  <main class="card" id="bioCard">
+    <div class="top-row">
+      <canvas id="avatarCanvas" class="avatar" width="72" height="72" aria-label="Celestiall avatar"></canvas>
+      <div>
+        <div class="name-line">
+          <span class="username">Celestiall</span>
+          <span class="badges">✦ ⚡ ★</span>
+        </div>
+        <div class="bio">Anyone who gives up at the first setback will never reach their goal.</div>
+      </div>
+    </div>
 
-   <a href="https://www.youtube.com/?app=desktop&gl=UA&hl=uk">
-   <img src="img/youtube.png">
-</a>
-   <p>Прізвище ім'я<br>
- <a name="contact">email@gmail.com</a>
-   </p>
-</footer>
+    <div class="subcards">
+      <a class="subcard" href="https://t.me/T_me_Lelouch" target="_blank" rel="noopener">
+        <span class="subcard-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.8 19.3c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.2.2-.4.4-.9.4l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L7.2 13.6l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.8c.8-.3 1.5.2 1.3.8z"/></svg>
+        </span>
+        <div>
+          <div class="subcard-title">Telegram</div>
+          <div class="subcard-sub">@T_me_Lelouch</div>
+        </div>
+      </a>
+
+      <a class="subcard" href="https://steamcommunity.com/profiles/76561199476950700/" target="_blank" rel="noopener">
+        <span class="subcard-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-10 10c0 4.6 3.1 8.5 7.4 9.7l2.7-3.9a3.5 3.5 0 1 0-2.6-3.4l-2.3-1.6a5.5 5.5 0 1 1 5.5 5.5l-2.8 4A10 10 0 1 0 12 2zm3.5 10.5A1.5 1.5 0 1 1 14 11a1.5 1.5 0 0 1 1.5 1.5z"/></svg>
+        </span>
+        <div>
+          <div class="subcard-title">Steam</div>
+          <div class="subcard-sub">Игровой профиль</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="links">
+      <a href="https://t.me/T_me_Lelouch" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.8 19.3c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.2.2-.4.4-.9.4l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L7.2 13.6l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.8c.8-.3 1.5.2 1.3.8z"/></svg>
+        Telegram
+      </a>
+
+      <button type="button" onclick="copyDiscord()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.7 5.6A16.5 16.5 0 0 0 15.6 4.3l-.2.4a15.3 15.3 0 0 1 3.7 1.4 11.7 11.7 0 0 0-3-.9 12.2 12.2 0 0 0-4.1-.3 12.2 12.2 0 0 0-4.1.3 11.7 11.7 0 0 0-3 .9A15.3 15.3 0 0 1 8.6 4.7l-.2-.4A16.5 16.5 0 0 0 4.3 5.6C1.7 9.5 1 13.3 1.3 17.1a16.8 16.8 0 0 0 5.1 2.6l.6-.9a10.7 10.7 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 10.4 0l.4.3a10.7 10.7 0 0 1-1.7.8l.6.9a16.8 16.8 0 0 0 5.1-2.6c.4-4.4-.7-8.2-3-11.5zM8.7 14.8c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
+        Discord
+      </button>
+
+      <a href="https://open.spotify.com/user/31x2cg6vxocki3jrozboclh4xowu?si=fd4411e7ac1549aa" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.8.2c-2.3-1.4-5.2-1.7-8.6-.9a.6.6 0 1 1-.3-1.2c3.7-.8 7-.5 9.5 1 .3.2.4.6.2.9zm1.2-2.7a.8.8 0 0 1-1 .3c-2.6-1.6-6.6-2.1-9.7-1.1a.8.8 0 0 1-.5-1.5c3.6-1.1 8-.6 11 1.3.3.2.4.7.2 1.1zm.1-2.8C16 9.1 11 8.9 8.1 9.8a.9.9 0 0 1-.6-1.7c3.4-1 9-.8 12.5 1.3a.9.9 0 0 1-1 1.5z"/></svg>
+        Spotify
+      </a>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="footer-meta">
+      <span>👁 1 605</span>
+      <span>📍 Ukraine</span>
+    </div>
+  </main>
+
+  <div class="scroll-hint">Scroll for more ↓</div>
+
+  <script>
+    (function drawAvatar() {
+      const canvas = document.getElementById("avatarCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 4, w * 0.5, h * 0.5, w * 0.7);
+      bg.addColorStop(0, "#2b2b30");
+      bg.addColorStop(1, "#0d0d10");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "#141417";
+      ctx.beginPath();
+      ctx.moveTo(10, h);
+      ctx.quadraticCurveTo(18, 46, 36, 45);
+      ctx.quadraticCurveTo(54, 46, 62, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#d8d8de";
+      ctx.beginPath();
+      ctx.moveTo(24, 24);
+      ctx.lineTo(48, 24);
+      ctx.lineTo(45, 42);
+      ctx.quadraticCurveTo(36, 49, 27, 42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#0a0a0c";
+      ctx.beginPath();
+      ctx.moveTo(18, 36);
+      ctx.quadraticCurveTo(20, 10, 36, 10);
+      ctx.quadraticCurveTo(54, 10, 55, 38);
+      ctx.lineTo(49, 25);
+      ctx.lineTo(44, 37);
+      ctx.lineTo(39, 24);
+      ctx.lineTo(33, 39);
+      ctx.lineTo(27, 25);
+      ctx.lineTo(22, 38);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#111114";
+      ctx.fillRect(29, 31, 4, 2);
+      ctx.fillRect(39, 31, 4, 2);
+    })();
+
+    (function initCardTilt() {
+      const card = document.getElementById("bioCard");
+      if (!card) return;
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (prefersReduced) return;
+
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        const rotateY = x * 8;
+        const rotateX = -y * 8;
+        card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-2px)`;
+      });
+
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      });
+    })();
+
+    (function initVideoVolume() {
+      const video = document.getElementById("bgEditVideo");
+      const slider = document.getElementById("volumeSlider");
+      const label = document.getElementById("volumeValue");
+      const muteBtn = document.getElementById("muteBtn");
+      const volIcon = document.getElementById("volIcon");
+      if (!video || !slider || !label || !muteBtn || !volIcon) return;
+
+      let lastVolume = Number(slider.value) || 35;
+
+      function renderIcon(isMuted, vol) {
+        if (isMuted || vol === 0) {
+          volIcon.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          `;
+        } else if (vol < 50) {
+          volIcon.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          `;
+        } else {
+          volIcon.innerHTML = `
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          `;
+        }
+      }
+
+      function applyVolume(vol, unmuteIfNeeded) {
+        const clamped = Math.max(0, Math.min(100, Number(vol)));
+        video.volume = clamped / 100;
+        if (unmuteIfNeeded && clamped > 0) {
+          video.muted = false;
+        }
+        if (clamped === 0) {
+          video.muted = true;
+        }
+        const activePercent = video.muted ? 0 : clamped;
+        slider.style.setProperty("--vol", activePercent + "%");
+        label.textContent = activePercent + "%";
+        renderIcon(video.muted, activePercent);
+      }
+
+      slider.addEventListener("input", () => {
+        const val = Number(slider.value);
+        if (val > 0) lastVolume = val;
+        applyVolume(val, true);
+        if (video.paused) {
+          video.play().catch(() => {});
+        }
+      });
+
+      muteBtn.addEventListener("click", () => {
+        if (video.muted || video.volume === 0) {
+          const restore = lastVolume > 0 ? lastVolume : 35;
+          slider.value = String(restore);
+          applyVolume(restore, true);
+          if (video.paused) {
+            video.play().catch(() => {});
+          }
+        } else {
+          lastVolume = Math.round(video.volume * 100) || 35;
+          video.muted = true;
+          slider.style.setProperty("--vol", "0%");
+          label.textContent = "0%";
+          renderIcon(true, 0);
+        }
+      });
+
+      video.volume = Number(slider.value) / 100;
+      video.muted = true;
+      slider.style.setProperty("--vol", "0%");
+      label.textContent = "0%";
+      renderIcon(true, 0);
+    })();
+
+    function copyDiscord() {
+      const tag = "t_me_lelouch";
+      const toast = document.getElementById("toast");
+      navigator.clipboard.writeText(tag).then(() => {
+        toast.textContent = "Скопирован Discord: " + tag;
+      }).catch(() => {
+        toast.textContent = "Discord: " + tag;
+      });
+    }
+  </script>
 </body>
 </html>
