@@ -241,7 +241,19 @@
       border: 1px solid rgba(255, 255, 255, 0.28);
       background: rgba(28, 28, 31, 0.55);
       flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .avatar img,
+    .avatar canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .card:hover .avatar {
@@ -472,7 +484,7 @@
 
   <main class="card" id="bioCard">
     <div class="top-row">
-      <canvas id="avatarCanvas" class="avatar" width="72" height="72" aria-label="Celestiall avatar"></canvas>
+      <div id="avatarBox" class="avatar" aria-label="Celestiall avatar"></div>
       <div>
         <div class="name-line">
           <span class="username">Celestiall</span>
@@ -519,6 +531,10 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.8.2c-2.3-1.4-5.2-1.7-8.6-.9a.6.6 0 1 1-.3-1.2c3.7-.8 7-.5 9.5 1 .3.2.4.6.2.9zm1.2-2.7a.8.8 0 0 1-1 .3c-2.6-1.6-6.6-2.1-9.7-1.1a.8.8 0 0 1-.5-1.5c3.6-1.1 8-.6 11 1.3.3.2.4.7.2 1.1zm.1-2.8C16 9.1 11 8.9 8.1 9.8a.9.9 0 0 1-.6-1.7c3.4-1 9-.8 12.5 1.3a.9.9 0 0 1-1 1.5z"/></svg>
         Spotify
       </a>
+
+      <input type="file" id="avatarPicker" accept="image/*" hidden />
+      <button type="button" id="avatarPickBtn">Аватар</button>
+      <button type="button" id="avatarResetBtn" style="display: none;">Сброс</button>
     </div>
 
     <div id="toast" class="toast"></div>
@@ -532,53 +548,144 @@
   <div class="scroll-hint">Scroll for more ↓</div>
 
   <script>
-    (function drawAvatar() {
-      const canvas = document.getElementById("avatarCanvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+    const AVATAR_CONFIG = {
+      defaultFile: "avatar.png",
+      storageKey: "celestiall_custom_avatar_v1",
+      maxFileSizeMb: 4
+    };
 
-      const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 4, w * 0.5, h * 0.5, w * 0.7);
-      bg.addColorStop(0, "#2b2b30");
-      bg.addColorStop(1, "#0d0d10");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
+    (function initAvatarSystem() {
+      const box = document.getElementById("avatarBox");
+      const picker = document.getElementById("avatarPicker");
+      const pickBtn = document.getElementById("avatarPickBtn");
+      const resetBtn = document.getElementById("avatarResetBtn");
+      const toast = document.getElementById("toast");
+      if (!box) return;
 
-      ctx.fillStyle = "#141417";
-      ctx.beginPath();
-      ctx.moveTo(10, h);
-      ctx.quadraticCurveTo(18, 46, 36, 45);
-      ctx.quadraticCurveTo(54, 46, 62, h);
-      ctx.closePath();
-      ctx.fill();
+      function drawFallbackCanvas() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 72;
+        canvas.height = 72;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
 
-      ctx.fillStyle = "#d8d8de";
-      ctx.beginPath();
-      ctx.moveTo(24, 24);
-      ctx.lineTo(48, 24);
-      ctx.lineTo(45, 42);
-      ctx.quadraticCurveTo(36, 49, 27, 42);
-      ctx.closePath();
-      ctx.fill();
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 4, w * 0.5, h * 0.5, w * 0.7);
+        bg.addColorStop(0, "#2b2b30");
+        bg.addColorStop(1, "#0d0d10");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = "#0a0a0c";
-      ctx.beginPath();
-      ctx.moveTo(18, 36);
-      ctx.quadraticCurveTo(20, 10, 36, 10);
-      ctx.quadraticCurveTo(54, 10, 55, 38);
-      ctx.lineTo(49, 25);
-      ctx.lineTo(44, 37);
-      ctx.lineTo(39, 24);
-      ctx.lineTo(33, 39);
-      ctx.lineTo(27, 25);
-      ctx.lineTo(22, 38);
-      ctx.closePath();
-      ctx.fill();
+        ctx.fillStyle = "#141417";
+        ctx.beginPath();
+        ctx.moveTo(10, h);
+        ctx.quadraticCurveTo(18, 46, 36, 45);
+        ctx.quadraticCurveTo(54, 46, 62, h);
+        ctx.closePath();
+        ctx.fill();
 
-      ctx.fillStyle = "#111114";
-      ctx.fillRect(29, 31, 4, 2);
-      ctx.fillRect(39, 31, 4, 2);
+        ctx.fillStyle = "#d8d8de";
+        ctx.beginPath();
+        ctx.moveTo(24, 24);
+        ctx.lineTo(48, 24);
+        ctx.lineTo(45, 42);
+        ctx.quadraticCurveTo(36, 49, 27, 42);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#0a0a0c";
+        ctx.beginPath();
+        ctx.moveTo(18, 36);
+        ctx.quadraticCurveTo(20, 10, 36, 10);
+        ctx.quadraticCurveTo(54, 10, 55, 38);
+        ctx.lineTo(49, 25);
+        ctx.lineTo(44, 37);
+        ctx.lineTo(39, 24);
+        ctx.lineTo(33, 39);
+        ctx.lineTo(27, 25);
+        ctx.lineTo(22, 38);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#111114";
+        ctx.fillRect(29, 31, 4, 2);
+        ctx.fillRect(39, 31, 4, 2);
+
+        box.innerHTML = "";
+        box.appendChild(canvas);
+      }
+
+      function renderImage(src, onError) {
+        const img = document.createElement("img");
+        img.alt = "Celestiall avatar";
+        img.src = src;
+        img.onerror = () => {
+          if (typeof onError === "function") onError();
+          else drawFallbackCanvas();
+        };
+        box.innerHTML = "";
+        box.appendChild(img);
+      }
+
+      function syncResetButton(hasCustom) {
+        if (resetBtn) {
+          resetBtn.style.display = hasCustom ? "inline-flex" : "none";
+        }
+      }
+
+      function loadInitialAvatar() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(AVATAR_CONFIG.storageKey);
+        } catch (_) {}
+
+        if (saved) {
+          syncResetButton(true);
+          renderImage(saved, () => {
+            try { localStorage.removeItem(AVATAR_CONFIG.storageKey); } catch (_) {}
+            syncResetButton(false);
+            renderImage(AVATAR_CONFIG.defaultFile, drawFallbackCanvas);
+          });
+          return;
+        }
+
+        syncResetButton(false);
+        renderImage(AVATAR_CONFIG.defaultFile, drawFallbackCanvas);
+      }
+
+      pickBtn?.addEventListener("click", () => picker?.click());
+
+      picker?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (file.size > AVATAR_CONFIG.maxFileSizeMb * 1024 * 1024) {
+          if (toast) toast.textContent = `Файл больше ${AVATAR_CONFIG.maxFileSizeMb} МБ — выбери картинку поменьше`;
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          try {
+            localStorage.setItem(AVATAR_CONFIG.storageKey, dataUrl);
+          } catch (_) {}
+          syncResetButton(true);
+          renderImage(dataUrl, drawFallbackCanvas);
+          if (toast) toast.textContent = "Аватар обновлён локально (для всех — залей avatar.png в репо)";
+        };
+        reader.readAsDataURL(file);
+        picker.value = "";
+      });
+
+      resetBtn?.addEventListener("click", () => {
+        try { localStorage.removeItem(AVATAR_CONFIG.storageKey); } catch (_) {}
+        syncResetButton(false);
+        renderImage(AVATAR_CONFIG.defaultFile, drawFallbackCanvas);
+        if (toast) toast.textContent = "Аватар сброшен к стандартному";
+      });
+
+      loadInitialAvatar();
     })();
 
     (function initCardTilt() {
