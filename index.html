@@ -26,6 +26,95 @@
       perspective: 1100px;
     }
 
+    .entry-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 5, 7, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .entry-overlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    @keyframes tapPulse {
+      0%, 100% {
+        transform: scale(1);
+        border-color: rgba(255, 255, 255, 0.34);
+        box-shadow:
+          0 10px 34px rgba(0, 0, 0, 0.55),
+          0 0 22px rgba(255, 255, 255, 0.12),
+          inset 0 0 14px rgba(255, 255, 255, 0.04);
+      }
+      50% {
+        transform: scale(1.045);
+        border-color: rgba(255, 255, 255, 0.68);
+        box-shadow:
+          0 14px 42px rgba(0, 0, 0, 0.65),
+          0 0 36px rgba(255, 255, 255, 0.24),
+          inset 0 0 20px rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    .entry-circle-btn {
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.16), rgba(20, 20, 26, 0.68));
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      animation: tapPulse 3.2s ease-in-out infinite;
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .entry-circle-btn:hover {
+      animation-play-state: paused;
+      transform: scale(1.08);
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.24), rgba(28, 28, 36, 0.78));
+      border-color: rgba(255, 255, 255, 0.8);
+    }
+
+    .entry-circle-btn:active {
+      transform: scale(0.95);
+    }
+
+    .stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.6s ease 0.12s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+    }
+
+    body.is-entered .stage {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
     .bg-video-wrap {
       position: fixed;
       inset: 0;
@@ -56,7 +145,7 @@
       position: fixed;
       top: 18px;
       left: 18px;
-      z-index: 10;
+      z-index: 15;
       display: inline-flex;
       align-items: center;
       gap: 9px;
@@ -151,17 +240,6 @@
       user-select: none;
     }
 
-    @keyframes cardEnter {
-      from {
-        opacity: 0;
-        transform: translateY(20px) scale(0.975);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
     @keyframes borderGlow {
       0%, 100% {
         border-color: rgba(255, 255, 255, 0.36);
@@ -201,7 +279,7 @@
       -webkit-backdrop-filter: blur(10px) saturate(125%);
       transform-style: preserve-3d;
       transition: transform 0.16s ease-out, border-color 0.25s ease, background 0.25s ease;
-      animation: cardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both, borderGlow 4.5s ease-in-out infinite;
+      animation: borderGlow 4.5s ease-in-out infinite;
     }
 
     .card:hover {
@@ -400,7 +478,7 @@
       color: rgba(255, 255, 255, 0.78);
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
       text-align: center;
-      z-index: 1;
+      z-index: 10;
       animation: hintFloat 2.4s ease-in-out infinite;
     }
 
@@ -425,11 +503,15 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .entry-circle-btn,
       .card,
       .card::after,
       .scroll-hint {
         animation: none;
       }
+      .entry-overlay,
+      .entry-circle-btn,
+      .stage,
       .card,
       .subcard,
       .links a,
@@ -443,6 +525,10 @@
   </style>
 </head>
 <body>
+  <div class="entry-overlay" id="entryOverlay" role="dialog" aria-label="Экран входа">
+    <button type="button" class="entry-circle-btn" id="entryBtn">tap tap)</button>
+  </div>
+
   <div class="volume-control" title="Громкость фонового видео">
     <button id="muteBtn" class="mute-btn" type="button" aria-label="Включить или выключить звук">
       <svg id="volIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -470,65 +556,67 @@
   </div>
   <div class="bg-vignette" aria-hidden="true"></div>
 
-  <main class="card" id="bioCard">
-    <div class="top-row">
-      <img id="avatarImg" class="avatar" alt="Celestiall avatar" style="display: none;" />
-      <canvas id="avatarCanvas" class="avatar" width="72" height="72" aria-label="Celestiall avatar"></canvas>
-      <div>
-        <div class="name-line">
-          <span class="username">Celestiall</span>
-          <span class="badges">✦ ⚡ ★</span>
+  <div class="stage" id="stageEl">
+    <main class="card" id="bioCard">
+      <div class="top-row">
+        <img id="avatarImg" class="avatar" alt="Celestiall avatar" style="display: none;" />
+        <canvas id="avatarCanvas" class="avatar" width="72" height="72" aria-label="Celestiall avatar"></canvas>
+        <div>
+          <div class="name-line">
+            <span class="username">Celestiall</span>
+            <span class="badges">✦ ⚡ ★</span>
+          </div>
+          <div class="bio">Anyone who gives up at the first setback will never reach their goal.</div>
         </div>
-        <div class="bio">Anyone who gives up at the first setback will never reach their goal.</div>
       </div>
-    </div>
 
-    <div class="subcards">
-      <a class="subcard" href="https://t.me/T_me_Lelouch" target="_blank" rel="noopener">
-        <span class="subcard-icon" aria-hidden="true">
+      <div class="subcards">
+        <a class="subcard" href="https://t.me/T_me_Lelouch" target="_blank" rel="noopener">
+          <span class="subcard-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.8 19.3c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.2.2-.4.4-.9.4l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L7.2 13.6l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.8c.8-.3 1.5.2 1.3.8z"/></svg>
+          </span>
+          <div>
+            <div class="subcard-title">Telegram</div>
+            <div class="subcard-sub">@T_me_Lelouch</div>
+          </div>
+        </a>
+
+        <a class="subcard" href="https://steamcommunity.com/profiles/76561199476950700/" target="_blank" rel="noopener">
+          <span class="subcard-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-10 10c0 4.6 3.1 8.5 7.4 9.7l2.7-3.9a3.5 3.5 0 1 0-2.6-3.4l-2.3-1.6a5.5 5.5 0 1 1 5.5 5.5l-2.8 4A10 10 0 1 0 12 2zm3.5 10.5A1.5 1.5 0 1 1 14 11a1.5 1.5 0 0 1 1.5 1.5z"/></svg>
+          </span>
+          <div>
+            <div class="subcard-title">Steam</div>
+            <div class="subcard-sub">Игровой профиль</div>
+          </div>
+        </a>
+      </div>
+
+      <div class="links">
+        <a href="https://t.me/T_me_Lelouch" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.8 19.3c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.2.2-.4.4-.9.4l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L7.2 13.6l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.8c.8-.3 1.5.2 1.3.8z"/></svg>
-        </span>
-        <div>
-          <div class="subcard-title">Telegram</div>
-          <div class="subcard-sub">@T_me_Lelouch</div>
-        </div>
-      </a>
+          Telegram
+        </a>
 
-      <a class="subcard" href="https://steamcommunity.com/profiles/76561199476950700/" target="_blank" rel="noopener">
-        <span class="subcard-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-10 10c0 4.6 3.1 8.5 7.4 9.7l2.7-3.9a3.5 3.5 0 1 0-2.6-3.4l-2.3-1.6a5.5 5.5 0 1 1 5.5 5.5l-2.8 4A10 10 0 1 0 12 2zm3.5 10.5A1.5 1.5 0 1 1 14 11a1.5 1.5 0 0 1 1.5 1.5z"/></svg>
-        </span>
-        <div>
-          <div class="subcard-title">Steam</div>
-          <div class="subcard-sub">Игровой профиль</div>
-        </div>
-      </a>
-    </div>
+        <button type="button" onclick="copyDiscord()">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.7 5.6A16.5 16.5 0 0 0 15.6 4.3l-.2.4a15.3 15.3 0 0 1 3.7 1.4 11.7 11.7 0 0 0-3-.9 12.2 12.2 0 0 0-4.1-.3 12.2 12.2 0 0 0-4.1.3 11.7 11.7 0 0 0-3 .9A15.3 15.3 0 0 1 8.6 4.7l-.2-.4A16.5 16.5 0 0 0 4.3 5.6C1.7 9.5 1 13.3 1.3 17.1a16.8 16.8 0 0 0 5.1 2.6l.6-.9a10.7 10.7 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 10.4 0l.4.3a10.7 10.7 0 0 1-1.7.8l.6.9a16.8 16.8 0 0 0 5.1-2.6c.4-4.4-.7-8.2-3-11.5zM8.7 14.8c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
+          Discord
+        </button>
 
-    <div class="links">
-      <a href="https://t.me/T_me_Lelouch" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6 18.8 19.3c-.2 1-.8 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.2.2-.4.4-.9.4l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L7.2 13.6l-4.6-1.4c-1-.3-1-1 .2-1.5L20.6 3.8c.8-.3 1.5.2 1.3.8z"/></svg>
-        Telegram
-      </a>
+        <a href="https://open.spotify.com/user/31x2cg6vxocki3jrozboclh4xowu?si=fd4411e7ac1549aa" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.8.2c-2.3-1.4-5.2-1.7-8.6-.9a.6.6 0 1 1-.3-1.2c3.7-.8 7-.5 9.5 1 .3.2.4.6.2.9zm1.2-2.7a.8.8 0 0 1-1 .3c-2.6-1.6-6.6-2.1-9.7-1.1a.8.8 0 0 1-.5-1.5c3.6-1.1 8-.6 11 1.3.3.2.4.7.2 1.1zm.1-2.8C16 9.1 11 8.9 8.1 9.8a.9.9 0 0 1-.6-1.7c3.4-1 9-.8 12.5 1.3a.9.9 0 0 1-1 1.5z"/></svg>
+          Spotify
+        </a>
+      </div>
 
-      <button type="button" onclick="copyDiscord()">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.7 5.6A16.5 16.5 0 0 0 15.6 4.3l-.2.4a15.3 15.3 0 0 1 3.7 1.4 11.7 11.7 0 0 0-3-.9 12.2 12.2 0 0 0-4.1-.3 12.2 12.2 0 0 0-4.1.3 11.7 11.7 0 0 0-3 .9A15.3 15.3 0 0 1 8.6 4.7l-.2-.4A16.5 16.5 0 0 0 4.3 5.6C1.7 9.5 1 13.3 1.3 17.1a16.8 16.8 0 0 0 5.1 2.6l.6-.9a10.7 10.7 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 10.4 0l.4.3a10.7 10.7 0 0 1-1.7.8l.6.9a16.8 16.8 0 0 0 5.1-2.6c.4-4.4-.7-8.2-3-11.5zM8.7 14.8c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
-        Discord
-      </button>
+      <div id="toast" class="toast"></div>
 
-      <a href="https://open.spotify.com/user/31x2cg6vxocki3jrozboclh4xowu?si=fd4411e7ac1549aa" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.8.2c-2.3-1.4-5.2-1.7-8.6-.9a.6.6 0 1 1-.3-1.2c3.7-.8 7-.5 9.5 1 .3.2.4.6.2.9zm1.2-2.7a.8.8 0 0 1-1 .3c-2.6-1.6-6.6-2.1-9.7-1.1a.8.8 0 0 1-.5-1.5c3.6-1.1 8-.6 11 1.3.3.2.4.7.2 1.1zm.1-2.8C16 9.1 11 8.9 8.1 9.8a.9.9 0 0 1-.6-1.7c3.4-1 9-.8 12.5 1.3a.9.9 0 0 1-1 1.5z"/></svg>
-        Spotify
-      </a>
-    </div>
-
-    <div id="toast" class="toast"></div>
-
-    <div class="footer-meta">
-      <span>👁 1 605</span>
-      <span>📍 Ukraine</span>
-    </div>
-  </main>
+      <div class="footer-meta">
+        <span>👁 1 605</span>
+        <span>📍 Ukraine</span>
+      </div>
+    </main>
+  </div>
 
   <div class="scroll-hint">Scroll for more ↓</div>
 
@@ -626,13 +714,15 @@
       });
     })();
 
-    (function initVideoVolume() {
+    const audioController = (function initVideoVolume() {
       const video = document.getElementById("bgEditVideo");
       const slider = document.getElementById("volumeSlider");
       const label = document.getElementById("volumeValue");
       const muteBtn = document.getElementById("muteBtn");
       const volIcon = document.getElementById("volIcon");
-      if (!video || !slider || !label || !muteBtn || !volIcon) return;
+      if (!video || !slider || !label || !muteBtn || !volIcon) {
+        return { activateOnEnter: () => {} };
+      }
 
       let lastVolume = Number(slider.value) || 35;
 
@@ -703,6 +793,44 @@
       slider.style.setProperty("--vol", "0%");
       label.textContent = "0%";
       renderIcon(true, 0);
+
+      return {
+        activateOnEnter() {
+          const vol = Number(slider.value) || 35;
+          applyVolume(vol, vol > 0);
+          video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(() => {});
+            slider.style.setProperty("--vol", "0%");
+            label.textContent = "0%";
+            renderIcon(true, 0);
+          });
+        }
+      };
+    })();
+
+    (function initEntryScreen() {
+      const overlay = document.getElementById("entryOverlay");
+      const entryBtn = document.getElementById("entryBtn");
+      if (!overlay) return;
+
+      let entered = false;
+
+      function enterSite() {
+        if (entered) return;
+        entered = true;
+        document.body.classList.add("is-entered");
+        overlay.classList.add("is-hidden");
+        audioController.activateOnEnter();
+      }
+
+      overlay.addEventListener("click", enterSite);
+      if (entryBtn) {
+        entryBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          enterSite();
+        });
+      }
     })();
 
     function copyDiscord() {
